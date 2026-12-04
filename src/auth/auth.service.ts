@@ -113,4 +113,18 @@ export class AuthService {
       ...tokens
     }
   }
+
+  async refresh(refreshToken: string) {
+    const tokenHash = this.hashToken(refreshToken);
+    const session = await this.prisma.refreshSession.findFirst({
+      where: {
+        tokenHash,
+        revokedAt: null,
+        expiresAt: { gt: new Date() }
+      }
+    })
+    if (!session) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+  }
 }
