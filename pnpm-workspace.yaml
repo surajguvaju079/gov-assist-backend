@@ -1,8 +1,8 @@
 allowBuilds:
   '@parcel/watcher': true
-  '@prisma/engines': set this to true or false
-  argon2: false
+  '@prisma/engines': true
+  argon2: true
   esbuild: true
-  prisma: set this to true or false
+  prisma: true
   unrs-resolver: true
   workerd: true
