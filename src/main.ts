@@ -1,21 +1,25 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
-
+import { ValidationPipe } from '@nestjs/common';
+import { AppModule } from './app.module';
+import { ApiExceptionFilter } from './api-exception.filter';
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: true });
   const config = app.get(ConfigService);
   app.setGlobalPrefix('api');
+  app.useGlobalFilters(new ApiExceptionFilter());
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  );
   app.enableCors({
     origin: config.getOrThrow<string>('FRONTEND_URL'),
     credentials: true,
-  })
-
-  const port = config.getOrThrow<number>('PORT');
-  await app.listen(port, '0.0.0.0');
-  console.log(`API running on http://localhost:${port}/api`);
+  });
+  app.enableShutdownHooks();
+  await app.listen(config.getOrThrow<number>('PORT'), '0.0.0.0');
 }
 void bootstrap();
-
-
-

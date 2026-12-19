@@ -99,3 +99,5 @@ models/checkpoints/
 
 
 /generated/prisma
+
+.data/

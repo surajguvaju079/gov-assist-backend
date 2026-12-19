@@ -27,6 +27,8 @@ model User {
   updatedAt    DateTime @updatedAt
 
   sessions     RefreshSession[]
+  documents    Document[]
+  queries      QueryRecord[]
 
   @@map("users")
 }
@@ -42,6 +44,58 @@ model RefreshSession {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([tokenHash])
   @@map("refresh_sessions")
 }
 
+
+model Document {
+  id          String   @id @default(uuid())
+  title       String
+  sourceUrl   String
+  department  String
+  language    String
+  sha256      String   @unique
+  objectKey   String   @unique
+  storage     String
+  status      String   @default("processing")
+  detail      String   @default("")
+  pageCount   Int      @default(0)
+  chunkCount  Int      @default(0)
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  uploadedBy  String
+  uploader    User     @relation(fields: [uploadedBy], references: [id])
+  jobs        ProcessingJob[]
+  @@map("documents")
+}
+
+model ProcessingJob {
+  id           String   @id @default(uuid())
+  documentId   String
+  version      Int
+  operation    String   @default("INDEX")
+  status       String   @default("pending")
+  attempts     Int      @default(0)
+  availableAt  DateTime @default(now())
+  lockedUntil  DateTime?
+  leaseToken   String?
+  lastError    String   @default("")
+  createdAt    DateTime @default(now())
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  @@unique([documentId, version, operation])
+  @@index([status, availableAt])
+  @@map("processing_jobs")
+}
+
+model QueryRecord {
+  id          String   @id @default(uuid())
+  userId      String
+  question    String
+  response    Json
+  feedback    String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+  @@map("queries")
+}

@@ -1,15 +1,14 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DatabaseModule } from './database/database.module';
-import { ConfigModule } from '@nestjs/config';
-import { validateEnv } from './config/env.schema';
 import { AuthModule } from './auth/auth.module';
-import { UsersModule } from './users/users.module';
-import { UploadsModule } from './uploads/uploads.module';
-import { APP_GUARD } from '@nestjs/core';
-import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
-
+import { SessionGuard } from './auth/session.guard';
+import { KnowledgeModule } from './knowledge/knowledge.module';
+import { validateEnv } from './config/env.schema';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -20,13 +19,14 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     }),
     DatabaseModule,
     AuthModule,
-    UsersModule,
-    UploadsModule
+    KnowledgeModule,
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
   ],
   controllers: [AppController],
-  providers: [AppService, {
-    provide: APP_GUARD,
-    useClass: JwtAuthGuard,
-  }],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: SessionGuard },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
-export class AppModule { }
+export class AppModule {}
